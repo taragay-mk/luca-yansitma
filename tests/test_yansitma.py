@@ -1,0 +1,62 @@
+"""Luca aylık yansıtma motoru, okuyucu ve Excel çıktı testleri."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+import pandas as pd
+from openpyxl import load_workbook
+
+from luca_yansitma.cli import main
+from luca_yansitma.engine import build_yansitma_vouchers
+from luca_yansitma.mapping import load_mappings
+from luca_yansitma.reader import LedgerLine, parse_decimal
+
+
+def test_parse_decimal_formats() -> None:
+    assert parse_decimal("1.234,56") == Decimal("1234.56")
+    assert parse_decimal("1234.56") == Decimal("1234.56")
+    assert parse_decimal("-") == Decimal("0.00")
+
+
+def test_build_vouchers_balanced_and_reverse_balance() -> None:
+    lines = [
+        LedgerLine(date(2026, 1, 10), "740.01.0001", Decimal("1000.00"), Decimal("0.00")),
+        LedgerLine(date(2026, 1, 15), "770.01.0001", Decimal("500.25"), Decimal("0.00")),
+        # Ters (alacak) bakiyeli 770 alt hesabı (ör. iade/düzeltme)
+        LedgerLine(date(2026, 1, 20), "770.01.0002", Decimal("0.00"), Decimal("100.25")),
+    ]
+    rows, summaries = build_yansitma_vouchers(lines, load_mappings())
+
+    assert len(summaries) == 2
+    assert summaries[0].fis_tarihi == "31.01.2026"
+    assert summaries[0].fark == Decimal("0.00")
+    assert summaries[1].fark == Decimal("0.00")
+    assert summaries[1].toplam_borc == Decimal("1400.00")  # 740: 1000 + 770 net: 400
+    assert all(r.belge_turu == "MF" and r.evrak_no == "1" for r in rows)
+
+
+def test_cli_end_to_end_excel(tmp_path: Path) -> None:
+    df = pd.DataFrame(
+        [
+            {"Tarih": "12.01.2026", "Hesap Kodu": "740.01.0001", "Borç": "1.250,50", "Alacak": "0"},
+            {"Tarih": "18.02.2026", "Hesap Kodu": "770.02.0001", "Borç": "750,00", "Alacak": "0"},
+        ]
+    )
+    in_xlsx = tmp_path / "muavin.xlsx"
+    out_xlsx = tmp_path / "yansitma.xlsx"
+    df.to_excel(in_xlsx, index=False)
+
+    rc = main([str(in_xlsx), "--output", str(out_xlsx), "--fis-tarihi", "31.03.2026"])
+    assert rc == 0
+    assert out_xlsx.is_file()
+
+    wb = load_workbook(out_xlsx)
+    assert wb.sheetnames == ["Fiş Aktarım", "Özet ve Sağlama"]
+    ws_data = wb["Fiş Aktarım"]
+    assert ws_data.max_column == 15
+    assert ws_data.cell(row=2, column=2).value == "31.03.2026"
+    ws_sum = wb["Özet ve Sağlama"]
+    assert ws_sum.max_row == 5  # 1 başlık + 2 ay * 2 fiş
