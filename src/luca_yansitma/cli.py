@@ -28,7 +28,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "input_file",
         type=Path,
-        help="7'li gider hesap muavin dosyası (.xlsx, .xls veya .csv).",
+        help="7'li gider hesap muavin dosyası (.xlsx veya .csv).",
     )
     parser.add_argument(
         "-o",

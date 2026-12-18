@@ -13,7 +13,6 @@ authors = [{ name = "Ahmetcan Tekince" }]
 keywords = ["luca", "yansitma", "muhasebe", "thp", "excel", "turkey", "accounting"]
 dependencies = [
     "openpyxl>=3.1.0",
-    "pandas>=2.0.0",
     "rich>=13.0.0",
 ]
 

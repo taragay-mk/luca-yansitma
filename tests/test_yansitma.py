@@ -7,14 +7,24 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-import pandas as pd
-from openpyxl import load_workbook
+import pytest
+from openpyxl import Workbook, load_workbook
 
 from luca_yansitma.cli import main
 from luca_yansitma.engine import build_yansitma_vouchers
 from luca_yansitma.excel import LUCA_14_HEADERS
 from luca_yansitma.mapping import load_mappings
 from luca_yansitma.reader import LedgerLine, parse_decimal, read_ledger
+
+
+def _write_xlsx(path: Path, headers: list[str], rows: list[list[object]]) -> None:
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.append(headers)
+    for row in rows:
+        ws.append(row)
+    wb.save(path)
 
 
 def test_parse_decimal_formats() -> None:
@@ -41,15 +51,16 @@ def test_build_vouchers_balanced_and_reverse_balance() -> None:
 
 
 def test_cli_end_to_end_excel(tmp_path: Path) -> None:
-    df = pd.DataFrame(
-        [
-            {"Tarih": "12.01.2026", "Hesap Kodu": "740.01.0001", "Borç": "1.250,50", "Alacak": "0"},
-            {"Tarih": "18.02.2026", "Hesap Kodu": "770.02.0001", "Borç": "750,00", "Alacak": "0"},
-        ]
-    )
     in_xlsx = tmp_path / "muavin.xlsx"
     out_xlsx = tmp_path / "yansitma.xlsx"
-    df.to_excel(in_xlsx, index=False)
+    _write_xlsx(
+        in_xlsx,
+        ["Tarih", "Hesap Kodu", "Borç", "Alacak"],
+        [
+            ["12.01.2026", "740.01.0001", "1.250,50", "0"],
+            ["18.02.2026", "770.02.0001", "750,00", "0"],
+        ],
+    )
 
     rc = main([str(in_xlsx), "--output", str(out_xlsx), "--fis-tarihi", "31.03.2026"])
     assert rc == 0
@@ -66,18 +77,19 @@ def test_cli_end_to_end_excel(tmp_path: Path) -> None:
 
 
 def test_read_ledger_resets_current_account_on_non_7xx_block(tmp_path: Path) -> None:
-    df = pd.DataFrame(
-        [
-            {"Tarih": None, "Hesap Kodu": "740.01.0001", "Borç": None, "Alacak": None},
-            {"Tarih": "10.01.2026", "Hesap Kodu": None, "Borç": "500,00", "Alacak": "0"},
-            {"Tarih": None, "Hesap Kodu": "741.01.0001", "Borç": None, "Alacak": None},
-            {"Tarih": "31.01.2026", "Hesap Kodu": None, "Borç": "0", "Alacak": "500,00"},
-            {"Tarih": "15.01.2026", "Hesap Kodu": "100.01.0001", "Borç": "250,00", "Alacak": "0"},
-            {"Tarih": "20.01.2026", "Hesap Kodu": "770.01.0001", "Borç": "300,00", "Alacak": "0"},
-        ]
-    )
     in_xlsx = tmp_path / "mixed_muavin.xlsx"
-    df.to_excel(in_xlsx, index=False)
+    _write_xlsx(
+        in_xlsx,
+        ["Tarih", "Hesap Kodu", "Borç", "Alacak"],
+        [
+            [None, "740.01.0001", None, None],
+            ["10.01.2026", None, "500,00", "0"],
+            [None, "741.01.0001", None, None],
+            ["31.01.2026", None, "0", "500,00"],
+            ["15.01.2026", "100.01.0001", "250,00", "0"],
+            ["20.01.2026", "770.01.0001", "300,00", "0"],
+        ],
+    )
 
     lines, _ = read_ledger(in_xlsx)
     assert [(ln.hesap_kodu, ln.borc, ln.alacak) for ln in lines] == [
@@ -87,16 +99,17 @@ def test_read_ledger_resets_current_account_on_non_7xx_block(tmp_path: Path) -> 
 
 
 def test_custom_eslestirme_group_is_not_dropped(tmp_path: Path) -> None:
-    df = pd.DataFrame(
-        [
-            {"Tarih": "10.01.2026", "Hesap Kodu": "730.01.0001", "Borç": "1.000,00", "Alacak": "0"},
-            {"Tarih": "15.01.2026", "Hesap Kodu": "100.01.0001", "Borç": "250,00", "Alacak": "0"},
-        ]
-    )
     in_xlsx = tmp_path / "muavin_730.xlsx"
     out_xlsx = tmp_path / "yansitma_730.xlsx"
     map_json = tmp_path / "map.json"
-    df.to_excel(in_xlsx, index=False)
+    _write_xlsx(
+        in_xlsx,
+        ["Tarih", "Hesap Kodu", "Borç", "Alacak"],
+        [
+            ["10.01.2026", "730.01.0001", "1.000,00", "0"],
+            ["15.01.2026", "100.01.0001", "250,00", "0"],
+        ],
+    )
     map_json.write_text(
         json.dumps({"730": {"yansitma": "731.01.0001", "gelir_tablosu": "151.01.0001", "etiket": "GÜG"}}),
         encoding="utf-8",
@@ -109,3 +122,10 @@ def test_custom_eslestirme_group_is_not_dropped(tmp_path: Path) -> None:
     codes = {ws_data.cell(row=r, column=4).value for r in range(2, ws_data.max_row + 1)}
     assert {"730.01.0001", "731.01.0001", "151.01.0001"}.issubset(codes)
     assert "100.01.0001" not in codes
+
+
+def test_xls_rejected_with_clear_error(tmp_path: Path) -> None:
+    xls_path = tmp_path / "muavin.xls"
+    xls_path.write_bytes(b"fake xls")
+    with pytest.raises(ValueError, match=r"\.xlsx"):
+        read_ledger(xls_path)
