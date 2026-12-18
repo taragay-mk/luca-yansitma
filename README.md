@@ -1,6 +1,6 @@
 # luca-yansitma
 
-7'li gider hesap muavinlerinden (`740`, `750`, `760`, `770`, `780`) ay bazında **kuruşu kuruşuna denk** (`Decimal` hassasiyetli) ikili yansıtma mahsup fişleri üretip **Luca MMP 15 sütunlu Fiş Aktarım Excel (`.xlsx`)** dosyasına dönüştüren çevrimdışı CLI aracı.
+7'li gider hesap muavinlerinden (`740`, `750`, `760`, `770`, `780`) ay bazında **kuruşu kuruşuna denk** (`Decimal` hassasiyetli) ikili yansıtma mahsup fişleri üretip **Luca MMP 14 sütunlu Fiş Aktarım Excel (`.xlsx`)** dosyasına dönüştüren çevrimdışı CLI aracı.
 
 Her ay için 2 ayrı mahsup fişi üretir:
 1. **Fiş A (Gider → Yansıtma):** `741 / 751 / 761 / 771 / 781` Borç ↔ `740 / 750 / 760 / 770 / 780` yaprak alt hesaplar Alacak (ters/alacak bakiyeli alt hesaplar otomatik ters yönlü kapatılır).
@@ -61,10 +61,10 @@ Farklı alt hesaplar kullanıyorsanız `--eslestirme` ile JSON verebilirsiniz:
 
 ---
 
-## Çıktı Yapısı (Luca MMP 15 Sütun)
+## Çıktı Yapısı (Luca MMP 14 Sütun)
 
 Oluşturulan `.xlsx` dosyası 2 sekmeden oluşur (tüm sütunlar `auto-fit` genişlikli, sayı formatı `#,##0.00`):
-1. **`Fiş Aktarım`:** Luca MMP *"Fiş İşlemleri > Fiş Aktar (Excel)"* 15 sütun şablonu (`Evrak No = 1`, `Evrak Tarihi = Fiş Tarihi`, `Belge Türü = MF`, `Para Birimi = TL`, `Kur = 1`).
+1. **`Fiş Aktarım`:** Luca MMP *"Fiş İşlemleri > Fiş Aktar (Excel)"* 14 sütun şablonu (`Evrak No = 1`, `Evrak Tarihi = Fiş Tarihi`, `Belge Türü = MF`, `Para Birimi = TL`, `Kur = 1`).
 2. **`Özet ve Sağlama`:** Her fişin Borç, Alacak ve Fark (`0,00 TL`) kontrol tablosu.
 
 ---

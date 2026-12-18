@@ -20,7 +20,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="luca-yansitma",
         description=(
-            "7'li gider hesap muavinlerinden Luca MMP 15 sütunlu aylık yansıtma "
+            "7'li gider hesap muavinlerinden Luca MMP 14 sütunlu aylık yansıtma "
             "mahsup fişi Excel (.xlsx) dosyası üretir."
         ),
     )
