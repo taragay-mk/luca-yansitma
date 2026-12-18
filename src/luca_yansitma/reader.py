@@ -164,8 +164,7 @@ def _find_header_row(raw_rows: list[list[Any]]) -> tuple[list[list[Any]], dict[s
             return raw_rows[idx + 1 :], mapping, "Luca Başlık Tespiti"
 
     raise ValueError(
-        "Gerekli sütunlar bulunamadı (Tarih, Hesap Kodu, Borç, Alacak). "
-        f"Mevcut sütunlar: {header}"
+        f"Gerekli sütunlar bulunamadı (Tarih, Hesap Kodu, Borç, Alacak). Mevcut sütunlar: {header}"
     )
 
 
@@ -176,7 +175,7 @@ def _cell(row: list[Any], idx: int) -> Any:
 def read_ledger(
     path: Path, allowed_groups: Collection[str] | None = None
 ) -> tuple[list[LedgerLine], str]:
-    """Muavin dosyasını okur, izinli hesap gruplarındaki (varsayılan 740-780) hareketleri döndürür."""
+    """Muavin dosyasını okur, izinli gruplardaki (varsayılan 740-780) hareketleri döndürür."""
     groups = (
         DEFAULT_ALLOWED_GROUPS
         if allowed_groups is None

@@ -111,7 +111,15 @@ def test_custom_eslestirme_group_is_not_dropped(tmp_path: Path) -> None:
         ],
     )
     map_json.write_text(
-        json.dumps({"730": {"yansitma": "731.01.0001", "gelir_tablosu": "151.01.0001", "etiket": "GÜG"}}),
+        json.dumps(
+            {
+                "730": {
+                    "yansitma": "731.01.0001",
+                    "gelir_tablosu": "151.01.0001",
+                    "etiket": "GÜG",
+                }
+            }
+        ),
         encoding="utf-8",
     )
 
