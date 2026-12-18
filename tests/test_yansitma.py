@@ -12,6 +12,7 @@ from openpyxl import load_workbook
 
 from luca_yansitma.cli import main
 from luca_yansitma.engine import build_yansitma_vouchers
+from luca_yansitma.excel import LUCA_14_HEADERS
 from luca_yansitma.mapping import load_mappings
 from luca_yansitma.reader import LedgerLine, parse_decimal, read_ledger
 
@@ -57,7 +58,8 @@ def test_cli_end_to_end_excel(tmp_path: Path) -> None:
     wb = load_workbook(out_xlsx)
     assert wb.sheetnames == ["Fiş Aktarım", "Özet ve Sağlama"]
     ws_data = wb["Fiş Aktarım"]
-    assert ws_data.max_column == 15
+    assert ws_data.max_column == 14
+    assert [ws_data.cell(1, c).value for c in range(1, 15)] == LUCA_14_HEADERS
     assert ws_data.cell(row=2, column=2).value == "31.03.2026"
     ws_sum = wb["Özet ve Sağlama"]
     assert ws_sum.max_row == 5  # 1 başlık + 2 ay * 2 fiş

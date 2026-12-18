@@ -44,7 +44,6 @@ class LucaEntryRow:
     para_birimi: str = "TL"
     kur: int = 1
     doviz_tutar: str = ""
-    vkn: str = ""
 
     def to_excel_row(self) -> list[object]:
         return [
@@ -62,7 +61,6 @@ class LucaEntryRow:
             self.para_birimi,
             self.kur,
             self.doviz_tutar,
-            self.vkn,
         ]
 
 

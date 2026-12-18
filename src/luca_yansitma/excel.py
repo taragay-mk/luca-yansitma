@@ -1,4 +1,4 @@
-"""Luca MMP 15 sütunlu Fiş Aktarım ve Özet/Sağlama Excel üretici."""
+"""Luca MMP 14 sütunlu Fiş Aktarım ve Özet/Sağlama Excel üretici."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from luca_yansitma.engine import LucaEntryRow, VoucherSummary
 
-LUCA_15_HEADERS = [
+LUCA_14_HEADERS = [
     "Fiş No",
     "Fiş Tarihi",
     "Fiş Açıklama",
@@ -26,7 +26,6 @@ LUCA_15_HEADERS = [
     "Para Birimi",
     "Kur",
     "Döviz Tutar",
-    "TC/Vergi No",
 ]
 
 SUMMARY_HEADERS = [
@@ -86,7 +85,7 @@ def write_luca_excel(
     ws_data = wb.active
     assert ws_data is not None
     ws_data.title = "Fiş Aktarım"
-    ws_data.append(LUCA_15_HEADERS)
+    ws_data.append(LUCA_14_HEADERS)
     for item in rows:
         ws_data.append(item.to_excel_row())
     _style_sheet(ws_data, money_cols={8, 9})
