@@ -11,7 +11,8 @@ from typing import Any
 
 import pandas as pd
 
-ACCOUNT_CODE_RE = re.compile(r"^(7[45678]0)(?:[.\-\s]\d+)*$")
+ACCOUNT_CODE_RE = re.compile(r"^(7[45678]0)(?:[.\-/\s]\d+)*$")
+ANY_ACCOUNT_CODE_RE = re.compile(r"^\d{3}(?:[.\-/][A-Za-z0-9]+)*$")
 TWO_PLACES = Decimal("0.01")
 
 COL_ALIASES: dict[str, tuple[str, ...]] = {
@@ -142,11 +143,14 @@ def read_ledger(path: Path) -> tuple[list[LedgerLine], str]:
     current_account: str | None = None
 
     for _, row in df.iterrows():
-        raw_acc = str(row[col_map["hesap_kodu"]] or "").strip()
-        if raw_acc and raw_acc.lower() != "nan":
+        raw_val = row[col_map["hesap_kodu"]]
+        raw_acc = "" if (raw_val is None or pd.isna(raw_val)) else str(raw_val).strip()
+        if raw_acc:
             candidate = raw_acc.split()[0].strip()
             if ACCOUNT_CODE_RE.match(candidate):
                 current_account = candidate
+            elif ANY_ACCOUNT_CODE_RE.match(candidate):
+                current_account = None
 
         tarih = parse_date(row[col_map["tarih"]])
         if tarih is None or current_account is None:

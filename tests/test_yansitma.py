@@ -12,7 +12,7 @@ from openpyxl import load_workbook
 from luca_yansitma.cli import main
 from luca_yansitma.engine import build_yansitma_vouchers
 from luca_yansitma.mapping import load_mappings
-from luca_yansitma.reader import LedgerLine, parse_decimal
+from luca_yansitma.reader import LedgerLine, parse_decimal, read_ledger
 
 
 def test_parse_decimal_formats() -> None:
@@ -60,3 +60,24 @@ def test_cli_end_to_end_excel(tmp_path: Path) -> None:
     assert ws_data.cell(row=2, column=2).value == "31.03.2026"
     ws_sum = wb["Özet ve Sağlama"]
     assert ws_sum.max_row == 5  # 1 başlık + 2 ay * 2 fiş
+
+
+def test_read_ledger_resets_current_account_on_non_7xx_block(tmp_path: Path) -> None:
+    df = pd.DataFrame(
+        [
+            {"Tarih": None, "Hesap Kodu": "740.01.0001", "Borç": None, "Alacak": None},
+            {"Tarih": "10.01.2026", "Hesap Kodu": None, "Borç": "500,00", "Alacak": "0"},
+            {"Tarih": None, "Hesap Kodu": "741.01.0001", "Borç": None, "Alacak": None},
+            {"Tarih": "31.01.2026", "Hesap Kodu": None, "Borç": "0", "Alacak": "500,00"},
+            {"Tarih": "15.01.2026", "Hesap Kodu": "100.01.0001", "Borç": "250,00", "Alacak": "0"},
+            {"Tarih": "20.01.2026", "Hesap Kodu": "770.01.0001", "Borç": "300,00", "Alacak": "0"},
+        ]
+    )
+    in_xlsx = tmp_path / "mixed_muavin.xlsx"
+    df.to_excel(in_xlsx, index=False)
+
+    lines, _ = read_ledger(in_xlsx)
+    assert [(ln.hesap_kodu, ln.borc, ln.alacak) for ln in lines] == [
+        ("740.01.0001", Decimal("500.00"), Decimal("0.00")),
+        ("770.01.0001", Decimal("300.00"), Decimal("0.00")),
+    ]
