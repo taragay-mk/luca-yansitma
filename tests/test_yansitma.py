@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -81,3 +82,28 @@ def test_read_ledger_resets_current_account_on_non_7xx_block(tmp_path: Path) -> 
         ("740.01.0001", Decimal("500.00"), Decimal("0.00")),
         ("770.01.0001", Decimal("300.00"), Decimal("0.00")),
     ]
+
+
+def test_custom_eslestirme_group_is_not_dropped(tmp_path: Path) -> None:
+    df = pd.DataFrame(
+        [
+            {"Tarih": "10.01.2026", "Hesap Kodu": "730.01.0001", "Borç": "1.000,00", "Alacak": "0"},
+            {"Tarih": "15.01.2026", "Hesap Kodu": "100.01.0001", "Borç": "250,00", "Alacak": "0"},
+        ]
+    )
+    in_xlsx = tmp_path / "muavin_730.xlsx"
+    out_xlsx = tmp_path / "yansitma_730.xlsx"
+    map_json = tmp_path / "map.json"
+    df.to_excel(in_xlsx, index=False)
+    map_json.write_text(
+        json.dumps({"730": {"yansitma": "731.01.0001", "gelir_tablosu": "151.01.0001", "etiket": "GÜG"}}),
+        encoding="utf-8",
+    )
+
+    rc = main([str(in_xlsx), "--eslestirme", str(map_json), "--output", str(out_xlsx)])
+    assert rc == 0
+    wb = load_workbook(out_xlsx)
+    ws_data = wb["Fiş Aktarım"]
+    codes = {ws_data.cell(row=r, column=4).value for r in range(2, ws_data.max_row + 1)}
+    assert {"730.01.0001", "731.01.0001", "151.01.0001"}.issubset(codes)
+    assert "100.01.0001" not in codes

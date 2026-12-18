@@ -67,11 +67,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     mappings = load_mappings(args.eslestirme)
-    lines, detected_mode = read_ledger(input_path)
+    lines, detected_mode = read_ledger(input_path, allowed_groups=mappings.keys())
     console.print(f"[cyan]Algılanan format:[/cyan] {detected_mode} ({len(lines)} 7'li hareket)")
 
     if not lines:
-        console.print("[yellow]740/750/760/770/780 grubunda işlenecek hareket bulunamadı.[/yellow]")
+        grup_liste = "/".join(sorted(mappings.keys()))
+        console.print(f"[yellow]{grup_liste} grubunda işlenecek hareket bulunamadı.[/yellow]")
         return 1
 
     rows, summaries = build_yansitma_vouchers(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -11,8 +12,9 @@ from typing import Any
 
 import pandas as pd
 
-ACCOUNT_CODE_RE = re.compile(r"^(7[45678]0)(?:[.\-/\s]\d+)*$")
+ACCOUNT_CODE_RE = re.compile(r"^(\d{3})(?:[.\-/\s]\d+)*$")
 ANY_ACCOUNT_CODE_RE = re.compile(r"^\d{3}(?:[.\-/][A-Za-z0-9]+)*$")
+DEFAULT_ALLOWED_GROUPS = frozenset({"740", "750", "760", "770", "780"})
 TWO_PLACES = Decimal("0.01")
 
 COL_ALIASES: dict[str, tuple[str, ...]] = {
@@ -134,8 +136,9 @@ def _find_header_row(df_raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]
     )
 
 
-def read_ledger(path: Path) -> tuple[list[LedgerLine], str]:
-    """Muavin dosyasını okur, yalnızca 740/750/760/770/780 hareket satırlarını döndürür."""
+def read_ledger(path: Path, allowed_groups: Collection[str] | None = None) -> tuple[list[LedgerLine], str]:
+    """Muavin dosyasını okur, izinli hesap gruplarındaki (varsayılan 740-780) hareketleri döndürür."""
+    groups = DEFAULT_ALLOWED_GROUPS if allowed_groups is None else {str(g).strip()[:3] for g in allowed_groups}
     df_raw = _read_raw_dataframe(path)
     df, col_map, detected_mode = _find_header_row(df_raw)
 
@@ -147,7 +150,8 @@ def read_ledger(path: Path) -> tuple[list[LedgerLine], str]:
         raw_acc = "" if (raw_val is None or pd.isna(raw_val)) else str(raw_val).strip()
         if raw_acc:
             candidate = raw_acc.split()[0].strip()
-            if ACCOUNT_CODE_RE.match(candidate):
+            m_acc = ACCOUNT_CODE_RE.match(candidate)
+            if m_acc and m_acc.group(1) in groups:
                 current_account = candidate
             elif ANY_ACCOUNT_CODE_RE.match(candidate):
                 current_account = None
